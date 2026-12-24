@@ -1,6 +1,6 @@
 import sharp from "sharp";
 import { imageError, optionsSchema, maxBytes, maxViews } from "@tinyhuman/generation";
-import { failure, pipeline } from "@tinyhuman/generation/server";
+import { failure, generateTitle, pipeline } from "@tinyhuman/generation/server";
 import { checkRequest, save } from "@/lib/jobs";
 
 function error(message: string, status = 400) {
@@ -20,6 +20,15 @@ async function prepare(file: File) {
     .png()
     .toBuffer();
   return new File([new Uint8Array(bytes)], "reference.png", { type: "image/png" });
+}
+
+async function thumbnail(file: File) {
+  const bytes = await sharp(await file.arrayBuffer())
+    .resize(256, 256, { fit: "inside", withoutEnlargement: true })
+    .flatten({ background: "#fff" })
+    .jpeg({ quality: 75 })
+    .toBuffer();
+  return bytes.toString("base64");
 }
 
 export async function POST(request: Request) {
@@ -48,7 +57,11 @@ export async function POST(request: Request) {
     return error("Use a readable JPG, PNG or WebP, at least 64 px per side and under 50 megapixels.");
   }
   try {
-    return Response.json(save(await pipeline().start(prepared, options.data)), { status: 202 });
+    const [job, title] = await Promise.all([
+      pipeline().start(prepared, options.data).then(save),
+      form.get("autoTitle") === "true" ? generateTitle(() => thumbnail(prepared[0])) : undefined,
+    ]);
+    return Response.json({ ...job, title }, { status: 202 });
   } catch (cause) {
     return error(failure(cause).message, 502);
   }

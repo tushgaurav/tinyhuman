@@ -404,6 +404,7 @@ fieldset {
   justify-content: space-between;
 }
 .advanced select,
+.title-field input,
 .size-label input {
   padding: 7px 8px;
   border-radius: 8px;
@@ -842,6 +843,20 @@ dialog::backdrop {
 .sheet .primary {
   margin-top: 3px;
   height: 42px;
+}
+.title-field {
+  display: grid;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 550;
+}
+.title-field input {
+  padding: 10px;
+  font-weight: 400;
+  font-size: 14px;
+}
+.title-field + p {
+  margin-top: -9px;
 }
 .size-label input {
   width: 112px;

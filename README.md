@@ -13,9 +13,11 @@ bun run dev
 
 Open [the studio](http://127.0.0.1:3000). To enable generation on a new checkout, create `apps/web/.env.local` from [the example](apps/web/.env.example), set `FAL_KEY` to a [fal API key](https://fal.ai/dashboard/keys) and restart the server. Keep the key server-side.
 
+For automatic titles, add [an OpenRouter key](https://openrouter.ai/settings/keys) as `OPENROUTER_API_KEY` in the same file. With the Project Title field blank, the server sends [Gemma 3 4B](https://openrouter.ai/google/gemma-3-4b-it) a single metadata-free JPEG thumbnail of the first view, up to 256 pixels across. This uses OpenRouter credits separately from fal. Fill in a title to skip OpenRouter. If the key is missing or the request fails, TinyHuman uses the local date and time. Rename a generated model with the pencil to update its History entry and download name.
+
 | Command | Purpose |
 | --- | --- |
-| `bun run test` | Test the real fal client with mocked HTTP transport and no API charges |
+| `bun run test` | Test the fal workflow and OpenRouter naming with mocked requests and no API charges |
 | `bun run typecheck` | Type-check both workspaces |
 | `bun run build` | Build the production app |
 | `bun run start` | Serve the production build locally after stopping dev |

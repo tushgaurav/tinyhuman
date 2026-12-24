@@ -15,17 +15,30 @@ const storageKey = "tinyhuman:history";
 const initialName = "Untitled Project";
 const labels = { cleaning: "Removing Background…", queued: "In Queue…", building: "Building Model…" };
 
+function fallbackTitle(created: number) {
+  const date = new Date(created);
+  const day = date.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+  return "Model " + day + " " + date.toTimeString().slice(0, 8).replaceAll(":", "-");
+}
+
 function recent(): Entry[] {
   try {
     const all: Entry[] = JSON.parse(localStorage.getItem(storageKey) || "[]");
-    return all.filter((item) => Date.now() - item.created < 86400000);
+    return all
+      .filter((item) => Date.now() - item.created < 86400000)
+      .map((item) =>
+        /^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/i.test(item.name)
+          ? { ...item, name: fallbackTitle(item.created) }
+          : item,
+      );
   } catch {
     return [];
   }
 }
 
 export default function Home() {
-  const [project, setProject] = useState(initialName);
+  const [draftName, setDraftName] = useState("");
+  const [title, setTitle] = useState("");
   const [editing, setEditing] = useState(false);
   const [model, setModel] = useState<Model>(() => sampleModel(0));
   const [options, setOptions] = useState(defaults);
@@ -34,6 +47,7 @@ export default function Home() {
   const [files, setFiles] = useState<File[]>([]);
   const [progress, setProgress] = useState("");
   const [job, setJob] = useState<Entry>();
+  const project = job?.name ?? (model.jobId ? model.name : draftName || initialName);
   const [entries, setEntries] = useState<Entry[]>([]);
   const [error, setError] = useState("");
   const [format, setFormat] = useState<"stl" | "glb">("glb");
@@ -67,12 +81,25 @@ export default function Home() {
       setError("Browser history is unavailable. Download your model before leaving.");
     }
   }
+  function rename(value: string) {
+    const name = value.trim();
+    if (name === project) return;
+    const id = job?.id ?? model.jobId;
+    if (!id) {
+      setDraftName(name);
+      return;
+    }
+    if (!name) return;
+    if (job) setJob({ ...job, name });
+    else setModel({ ...model, name });
+    remember(recent().map((item) => (item.id === id ? { ...item, name } : item)));
+  }
   function open(entry: Entry) {
     close();
     setError("");
     setProgress("Checking Job…");
     window.scrollTo(0, 0);
-    setProject(entry.name);
+    setDraftName("");
     setJob(entry);
   }
   async function start() {
@@ -81,6 +108,7 @@ export default function Home() {
     setProgress("Uploading…");
     const body = new FormData();
     body.set("options", JSON.stringify(options));
+    body.set("autoTitle", String(!title.trim()));
     for (const file of files) body.append("images", file);
     try {
       const res = await fetch("/api/jobs", { method: "POST", body });
@@ -90,11 +118,9 @@ export default function Home() {
         setError(data.message);
         return;
       }
-      const name =
-        project === initialName
-          ? files[0].name.replace(/\.[^.]+$/, "").slice(0, 50) || "My model"
-          : project;
-      const entry = { name, id: data.id, created: Date.now(), textured: options.texture };
+      const created = Date.now();
+      const name = title.trim() || data.title || fallbackTitle(created);
+      const entry = { name, id: data.id, created, textured: options.texture };
       open(entry);
       remember([entry, ...recent()]);
     } catch {
@@ -123,7 +149,7 @@ export default function Home() {
           return finish("message" in status ? status.message : "Job unavailable.");
         if (status.stage === "ready") {
           setLoaded(false);
-          setModel({ url: status.url, name: entry.name, textured: entry.textured });
+          setModel({ url: status.url, name: entry.name, textured: entry.textured, jobId: entry.id });
           window.scrollTo(0, 0);
           setRevision((n) => n + 1);
           finish();
@@ -180,7 +206,7 @@ export default function Home() {
             onFocus={(e) => e.target.select()}
             aria-label="Project Name"
             onBlur={(e) => {
-              setProject(e.target.value.trim() || initialName);
+              rename(e.target.value);
               setEditing(false);
             }}
             onKeyDown={(e) => {
@@ -192,7 +218,12 @@ export default function Home() {
             }}
           />
         ) : (
-          <button className="project" onClick={() => setEditing(true)} title="Rename Project">
+          <button
+            className="project"
+            disabled={!!progress && !job}
+            onClick={() => setEditing(true)}
+            title="Rename Project"
+          >
             <span>
               {project === initialName ? (
                 <>
@@ -239,6 +270,7 @@ export default function Home() {
         sample={(index) => show(sampleModel(index))}
         generate={(images) => {
           setFiles(images);
+          setTitle(draftName);
           setModal("generate");
         }}
       />
@@ -259,6 +291,21 @@ export default function Home() {
               <Photo file={file} key={i} />
             ))}
           </div>
+          <label className="title-field">
+            Project Title
+            <input
+              value={title}
+              maxLength={50}
+              placeholder="Auto-generate from first image"
+              onChange={(event) => setTitle(event.target.value)}
+            />
+          </label>
+          {!title.trim() && (
+            <p>
+              For an automatic title, OpenRouter receives a small preview of the first image. Enter a
+              title to skip this step.
+            </p>
+          )}
           <p>
             TinyHuman will send {files.length === 1 ? "this image" : "these " + files.length + " images"}{" "}
             to fal for {options.removeBackground ? "background removal and " : ""}3D generation. Use

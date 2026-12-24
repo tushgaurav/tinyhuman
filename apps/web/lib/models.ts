@@ -5,7 +5,7 @@ export const samples = [
   { slug: "athena", name: "Athena", color: "#c7bbd2" },
 ];
 
-export type Model = { url: string; name: string; poster?: string; textured?: boolean };
+export type Model = { url: string; name: string; poster?: string; textured?: boolean; jobId?: string };
 export function sampleModel(index: number): Model {
   const { slug, name } = samples[index];
   return { url: "/models/" + slug + ".glb", name, poster: "/models/" + slug + ".webp" };

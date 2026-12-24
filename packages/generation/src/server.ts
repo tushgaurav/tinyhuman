@@ -110,3 +110,5 @@ export function pipeline(client: FalClient = fal) {
   }
   return { start, poll };
 }
+
+export { generateTitle } from "./title";
