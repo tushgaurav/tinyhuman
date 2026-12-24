@@ -1,0 +1,19 @@
+{
+  "name": "tinyhuman",
+  "private": true,
+  "packageManager": "bun@1.3.14",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "bun run --filter @tinyhuman/web dev",
+    "build": "bun run --filter @tinyhuman/web build",
+    "start": "bun run --filter @tinyhuman/web start",
+    "typecheck": "bun run --filter '*' typecheck",
+    "test": "bun test packages/generation"
+  },
+  "engines": {
+    "node": ">=22.13"
+  }
+}

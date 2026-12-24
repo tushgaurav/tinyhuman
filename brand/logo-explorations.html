@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TinyHuman logo explorations</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500&family=Fredoka:wght@500;600;700&family=Outfit:wght@400;600;700;800&family=Space+Grotesk:wght@500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  /* Logo surfaces are fixed (paper or ink) so every mark is judged on a known background. */
+  .th{
+    --th-card:#F7F3EA; --th-ink:#17171A; --th-muted:#6C685F;
+    --th-accent:#FF5A2B; --th-on-accent:#FFFFFF;
+    font-family:var(--font-sans,system-ui,sans-serif);
+  }
+  .th[data-surface="dark"]{ --th-card:#19191D; --th-ink:#F4F1EA; --th-muted:#9A968D; }
+  .th *{box-sizing:border-box}
+
+  .bar{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between;margin-bottom:12px}
+  .hint{font-size:13px;color:var(--muted-foreground,#6C685F)}
+  .controls{display:flex;flex-wrap:wrap;gap:14px;align-items:center}
+  .swatches{display:flex;gap:9px}
+  .swatches button{width:22px;height:22px;border-radius:50%;border:0;padding:0;background:var(--c);cursor:pointer;
+    outline:2px solid transparent;outline-offset:2px}
+  .swatches button[aria-pressed="true"]{outline-color:var(--foreground,#17171A)}
+  .surface{font:600 12.5px/1 var(--font-sans,system-ui,sans-serif);color:var(--foreground,#17171A);background:transparent;
+    border:1px solid var(--border,rgba(128,128,128,.45));border-radius:999px;padding:7px 12px;cursor:pointer}
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+  .card{background:var(--th-card);color:var(--th-ink);border-radius:var(--radius,14px);padding:16px;
+    display:flex;flex-direction:column;min-width:0}
+  .top{display:flex;justify-content:space-between;align-items:flex-start;height:28px}
+  .num{font:700 11.5px/1 'Space Mono',ui-monospace,Menlo,monospace;color:var(--th-muted)}
+  .minis{display:flex;align-items:flex-end;gap:7px}
+  .minis svg{display:block}
+  .minis svg:first-child{width:26px;height:26px}
+  .minis svg:last-child{width:16px;height:16px}
+  .stage{height:170px;display:grid;place-items:center}
+  .lock{display:flex;flex-direction:column;align-items:center;gap:14px}
+  .mark{width:88px;height:88px;flex:none;display:block}
+  .wm{font-size:26px;line-height:1;letter-spacing:-.02em;white-space:nowrap;color:var(--th-ink)}
+  .card h3{margin:10px 0 0;font-size:14px;font-weight:600;color:var(--th-ink)}
+  .card p{margin:3px 0 0;font-size:12.5px;line-height:1.4;color:var(--th-muted)}
+
+  /* typefaces */
+  .f-fredoka{font-family:'Fredoka',ui-rounded,'Arial Rounded MT Bold',system-ui,sans-serif;font-weight:600}
+  .f-outfit{font-family:'Outfit','Avenir Next','Futura',system-ui,sans-serif;font-weight:700}
+  .f-fraunces{font-family:'Fraunces','Iowan Old Style',Georgia,serif;font-weight:600}
+  .f-grotesk{font-family:'Space Grotesk','Avenir Next',system-ui,sans-serif;font-weight:600}
+  .f-mono{font-family:'Space Mono','SF Mono',ui-monospace,Menlo,monospace;font-weight:700;font-size:23px;letter-spacing:-.04em}
+
+  /* paint */
+  .fa{fill:var(--th-accent)} .fk{fill:var(--th-ink)} .fo{fill:var(--th-on-accent)}
+  .sk{stroke:var(--th-ink)} .so{stroke:var(--th-on-accent)}
+  .t1{fill:color-mix(in oklab,var(--th-accent) 42%,white);stroke:color-mix(in oklab,var(--th-accent) 42%,white)}
+  .t2{fill:color-mix(in oklab,var(--th-accent) 70%,white);stroke:color-mix(in oklab,var(--th-accent) 70%,white)}
+  .t3{fill:var(--th-accent);stroke:var(--th-accent)}
+  .t4{fill:color-mix(in oklab,var(--th-accent) 80%,black);stroke:color-mix(in oklab,var(--th-accent) 80%,black)}
+  .t5{fill:color-mix(in oklab,var(--th-accent) 60%,black);stroke:color-mix(in oklab,var(--th-accent) 60%,black)}
+
+  /* wordmark details */
+  .i-glyph{height:.77em;width:.32em;margin:0 .055em;vertical-align:baseline;overflow:visible}
+  .light{font-weight:400}
+  .acc{color:var(--th-accent)}
+  .u{position:relative;display:inline-block}
+  .u::after{content:"";position:absolute;left:50%;top:.1em;width:.2em;height:.2em;margin-left:-.1em;border-radius:50%;background:var(--th-accent)}
+  .caps{text-transform:uppercase;letter-spacing:.16em;font-weight:600;font-size:18px}
+  .tiny{font-size:.3em;font-weight:700;color:var(--th-accent);margin-right:.3em;letter-spacing:0}
+</style>
+</head>
+<body>
+
+<!-- mark library -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <!-- 01 the i -->
+    <symbol id="m01" viewBox="0 0 32 77">
+      <circle class="fa" cx="16" cy="11" r="10.5"/>
+      <path class="fk" d="M0 77V43a16 16 0 0 1 32 0v34z"/>
+    </symbol>
+
+    <!-- 02 layers -->
+    <symbol id="m02" viewBox="0 0 120 120">
+      <g class="fa">
+        <rect x="48.9" y="8.3" width="22.2" height="5.4" rx="2.7"/>
+        <rect x="41.2" y="15.9" width="37.6" height="5.4" rx="2.7"/>
+        <rect x="38.3" y="23.5" width="43.4" height="5.4" rx="2.7"/>
+        <rect x="38.3" y="31.1" width="43.4" height="5.4" rx="2.7"/>
+        <rect x="41.2" y="38.7" width="37.6" height="5.4" rx="2.7"/>
+        <rect x="48.9" y="46.3" width="22.2" height="5.4" rx="2.7"/>
+      </g>
+      <g class="fk">
+        <rect x="42.2" y="61.5" width="35.6" height="5.4" rx="2.7"/>
+        <rect x="31.6" y="69.1" width="56.8" height="5.4" rx="2.7"/>
+        <rect x="25.7" y="76.7" width="68.6" height="5.4" rx="2.7"/>
+        <rect x="22.2" y="84.3" width="75.6" height="5.4" rx="2.7"/>
+        <rect x="20.4" y="91.9" width="79.2" height="5.4" rx="2.7"/>
+        <rect x="20" y="99.5" width="80" height="5.4" rx="2.7"/>
+        <rect x="20" y="107.1" width="80" height="5.4" rx="2.7"/>
+      </g>
+    </symbol>
+
+    <!-- 03 plinth -->
+    <symbol id="m03" viewBox="0 0 120 120">
+      <circle class="fk" cx="60" cy="33" r="21"/>
+      <path class="fk" d="M28 90c0-17 14-30 32-30s32 13 32 30z"/>
+      <rect class="fa" x="24" y="94" width="72" height="8" rx="2"/>
+      <rect class="fa" x="14" y="104" width="92" height="10" rx="2"/>
+    </symbol>
+
+    <!-- 04 viewfinder -->
+    <symbol id="m04" viewBox="0 0 120 120">
+      <g class="sk" fill="none" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 38V24a12 12 0 0 1 12-12h14"/>
+        <path d="M82 12h14a12 12 0 0 1 12 12v14"/>
+        <path d="M108 82v14a12 12 0 0 1-12 12H82"/>
+        <path d="M38 108H24a12 12 0 0 1-12-12V82"/>
+      </g>
+      <circle class="fa" cx="60" cy="46" r="8"/>
+      <path class="fa" d="M47 84V70a13 13 0 0 1 26 0v14z"/>
+    </symbol>
+
+    <!-- 05 big T -->
+    <symbol id="m05" viewBox="0 0 120 120">
+      <rect class="fk" x="12" y="12" width="96" height="26" rx="7"/>
+      <rect class="fk" x="47" y="12" width="26" height="98" rx="7"/>
+      <circle class="fa" cx="92" cy="83" r="6.5"/>
+      <path class="fa" d="M83.5 110v-9.5a8.5 8.5 0 0 1 17 0v9.5z"/>
+    </symbol>
+
+    <!-- 06 hello h -->
+    <symbol id="m06" viewBox="0 0 120 120">
+      <rect class="fa" x="6" y="6" width="108" height="108" rx="28"/>
+      <g class="so" fill="none" stroke-width="16" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M38 26v68"/>
+        <path d="M38 70a22 22 0 0 1 44 0v24"/>
+      </g>
+      <circle class="fo" cx="61" cy="28" r="8.5"/>
+    </symbol>
+
+    <!-- 07 fresh print -->
+    <symbol id="m07" viewBox="0 0 120 120">
+      <path class="fa" d="M34.7 92a44 44 0 1 1 50.6 0z"/>
+      <circle class="fk" cx="46" cy="52" r="5"/>
+      <circle class="fk" cx="74" cy="52" r="5"/>
+      <path class="sk" d="M49 68q11 9 22 0" fill="none" stroke-width="5" stroke-linecap="round"/>
+      <rect class="fk" x="14" y="98" width="92" height="6" rx="3"/>
+    </symbol>
+
+    <!-- 08 voxel -->
+    <symbol id="m08" viewBox="0 0 120 120">
+      <g stroke-width="1" stroke-linejoin="round">
+        <path class="t1" d="M60 13 100.7 36.5 60 60 19.3 36.5z"/>
+        <path class="t3" d="M19.3 36.5 60 60v47L19.3 83.5z"/>
+        <path class="t5" d="M60 60 100.7 36.5v47L60 107z"/>
+      </g>
+      <ellipse class="fo" cx="43" cy="72" rx="4.5" ry="7"/>
+      <ellipse class="fo" cx="77" cy="72" rx="4.5" ry="7"/>
+    </symbol>
+
+    <!-- 09 low-poly -->
+    <symbol id="m09" viewBox="0 0 120 120">
+      <g stroke-width=".7" stroke-linejoin="round">
+        <path class="t3" d="M46 78 60 114H18z"/>
+        <path class="t5" d="M46 78h28L60 114z"/>
+        <path class="t4" d="M74 78l28 36H60z"/>
+        <path class="t2" d="M60 8 82 17 60 31z"/>
+        <path class="t1" d="M60 8 60 31 38 17z"/>
+        <path class="t4" d="M82 17 94 38 75.3 41z"/>
+        <path class="t3" d="M82 17 75.3 41 60 31z"/>
+        <path class="t2" d="M38 17 60 31 44.7 41z"/>
+        <path class="t2" d="M38 17 44.7 41 26 38z"/>
+        <path class="t3" d="M60 31 75.3 41 60 60z"/>
+        <path class="t1" d="M60 31 60 60 44.7 41z"/>
+        <path class="t5" d="M94 38 90.6 62 75.3 41z"/>
+        <path class="t4" d="M75.3 41 90.6 62 60 60z"/>
+        <path class="t3" d="M26 38 44.7 41 29.4 62z"/>
+        <path class="t2" d="M44.7 41 60 60 29.4 62z"/>
+        <path class="t5" d="M90.6 62 77 82 60 60z"/>
+        <path class="t3" d="M29.4 62 60 60 43 82z"/>
+        <path class="t5" d="M60 60 77 82 60 92z"/>
+        <path class="t4" d="M60 60 60 92 43 82z"/>
+      </g>
+    </symbol>
+
+    <!-- 10 nozzle -->
+    <symbol id="m10" viewBox="0 0 120 120">
+      <rect class="fa" x="57" y="2" width="6" height="14" rx="3"/>
+      <rect class="fk" x="40" y="13" width="40" height="21" rx="6"/>
+      <path class="fk sk" d="M49 38h22l-6.5 10.5h-9z" stroke-width="3" stroke-linejoin="round"/>
+      <circle class="fa" cx="60" cy="65" r="8.5"/>
+      <path class="fa" d="M45 105V91.5a15 15 0 0 1 30 0V105z"/>
+      <rect class="fk" x="20" y="108" width="80" height="6" rx="3"/>
+    </symbol>
+
+    <!-- 11 measured -->
+    <symbol id="m11" viewBox="0 0 120 120">
+      <g class="sk" fill="none" stroke-width="5" stroke-linecap="round">
+        <path d="M28 22v78"/>
+        <path d="M18 22h20M18 100h20"/>
+        <path d="M28 41.5h8M28 61h13M28 80.5h8"/>
+      </g>
+      <circle class="fa" cx="76" cy="36" r="14"/>
+      <path class="fa" d="M54 100V78a22 22 0 0 1 44 0v22z"/>
+    </symbol>
+
+    <!-- 14 nested -->
+    <symbol id="m14" viewBox="0 0 120 120">
+      <g class="fk">
+        <circle cx="60" cy="23" r="16"/>
+        <path d="M24 113V81a36 36 0 0 1 72 0v32z"/>
+      </g>
+      <g class="fa" transform="translate(60 104) scale(.34) translate(-60 -113)">
+        <circle cx="60" cy="23" r="16"/>
+        <path d="M24 113V81a36 36 0 0 1 72 0v32z"/>
+      </g>
+    </symbol>
+
+    <!-- 15 out of the frame -->
+    <symbol id="m15" viewBox="0 0 120 120">
+      <rect class="sk" x="22" y="36" width="76" height="72" rx="12" fill="none" stroke-width="7"/>
+      <circle class="fa" cx="60" cy="40" r="18" style="stroke:var(--th-card);stroke-width:10;paint-order:stroke"/>
+      <path class="fa" d="M32 104.5c0-24 12-40 28-40s28 16 28 40z"/>
+    </symbol>
+  </defs>
+</svg>
+
+<div class="th" id="th">
+  <div class="bar">
+    <span class="hint">15 directions. Type and colour are placeholders; try the accents and the dark surface.</span>
+    <div class="controls">
+      <div class="swatches" role="group" aria-label="Accent colour">
+        <button style="--c:#FF5A2B" data-accent="#FF5A2B" data-on="#FFFFFF" aria-pressed="true" title="Clay"></button>
+        <button style="--c:#2F5BFF" data-accent="#2F5BFF" data-on="#FFFFFF" aria-pressed="false" title="Cobalt"></button>
+        <button style="--c:#0FA573" data-accent="#0FA573" data-on="#FFFFFF" aria-pressed="false" title="Green"></button>
+        <button style="--c:#F2408B" data-accent="#F2408B" data-on="#FFFFFF" aria-pressed="false" title="Pink"></button>
+        <button style="--c:#FFB81C" data-accent="#FFB81C" data-on="#17171A" aria-pressed="false" title="Yellow"></button>
+      </div>
+      <button class="surface" id="surface" type="button">Dark surface</button>
+    </div>
+  </div>
+
+  <div class="grid">
+
+    <article class="card">
+      <div class="top"><span class="num">01</span><span class="minis"><svg viewBox="0 0 32 77"><use href="#m01"/></svg><svg viewBox="0 0 32 77"><use href="#m01"/></svg></span></div>
+      <div class="stage">
+        <span class="wm f-fredoka" style="font-size:36px">t<svg class="i-glyph" viewBox="0 0 32 77"><use href="#m01"/></svg>nyhuman</span>
+      </div>
+      <h3>The i</h3><p>The i in tiny is the person. The figure on its own becomes the icon.</p>
+    </article>
+
+    <article class="card">
+      <div class="top"><span class="num">02</span><span class="minis"><svg viewBox="0 0 120 120"><use href="#m02"/></svg><svg viewBox="0 0 120 120"><use href="#m02"/></svg></span></div>
+      <div class="stage"><div class="lock">
+        <svg class="mark" viewBox="0 0 120 120"><use href="#m02"/></svg>
+        <span class="wm f-outfit"><span class="light">tiny</span>human</span>
+      </div></div>
+      <h3>Layers</h3><p>The figure built up from print layers, one line at a time.</p>
+    </article>
+
+    <article class="card">
+      <div class="top"><span class="num">03</span><span class="minis"><svg viewBox="0 0 120 120"><use href="#m03"/></svg><svg viewBox="0 0 120 120"><use href="#m03"/></svg></span></div>
+      <div class="stage"><div class="lock">
+        <svg class="mark" viewBox="0 0 120 120"><use href="#m03"/></svg>
+        <span class="wm f-fraunces">TinyHuman</span>
+      </div></div>
+      <h3>Plinth</h3><p>A tiny statue. Reads as keepsake and craft more than tech.</p>
+    </article>
+
+    <article class="card">
+      <div class="top"><span class="num">04</span><span class="minis"><svg viewBox="0 0 120 120"><use href="#m04"/></svg><svg viewBox="0 0 120 120"><use href="#m04"/></svg></span></div>
+      <div class="stage"><div class="lock">
+        <svg class="mark" viewBox="0 0 120 120"><use href="#m04"/></svg>
+        <span class="wm f-grotesk">tinyhuman</span>
+      </div></div>
+      <h3>Viewfinder</h3><p>A small figure in a camera frame: photo in, person out.</p>
+    </article>
+
+    <article class="card">
+      <div class="top"><span class="num">05</span><span class="minis"><svg viewBox="0 0 120 120"><use href="#m05"/></svg><svg viewBox="0 0 120 120"><use href="#m05"/></svg></span></div>
+      <div class="stage"><div class="lock">
+        <svg class="mark" viewBox="0 0 120 120"><use href="#m05"/></svg>
+        <span class="wm f-outfit">TinyHuman</span>
+      </div></div>
+      <h3>Big T</h3><p>All about scale: a big letter with someone small sheltering under it.</p>
+    </article>
+
+    <article class="card">
+      <div class="top"><span class="num">06</span><span class="minis"><svg viewBox="0 0 120 120"><use href="#m06"/></svg><svg viewBox="0 0 120 120"><use href="#m06"/></svg></span></div>
+      <div class="stage"><div class="lock">
+        <svg class="mark" viewBox="0 0 120 120"><use href="#m06"/></svg>
+        <span class="wm f-fredoka">tinyhuman</span>
+      </div></div>
+      <h3>Hello h</h3><p>A lowercase h that is also a figure with one arm raised. Drawn as an app icon.</p>
+    </article>
+
+    <article class="card">
+      <div class="top"><span class="num">07</span><span class="minis"><svg viewBox="0 0 120 120"><use href="#m07"/></svg><svg viewBox="0 0 120 120"><use href="#m07"/></svg></span></div>
+      <div class="stage"><div class="lock">
+        <svg class="mark" viewBox="0 0 120 120"><use href="#m07"/></svg>
+        <span class="wm f-fredoka">tiny<span class="acc">human</span></span>
+      </div></div>
+      <h3>Fresh print</h3><p>A head with a flat base, sitting on the print bed. The closest to a mascot.</p>
+    </article>
+
+    <article class="card">
+      <div class="top"><span class="num">08</span><span class="minis"><svg viewBox="0 0 120 120"><use href="#m08"/></svg><svg viewBox="0 0 120 120"><use href="#m08"/></svg></span></div>
+      <div class="stage"><div class="lock">
+        <svg class="mark" viewBox="0 0 120 120"><use href="#m08"/></svg>
+        <span class="wm f-grotesk" style="font-weight:700">TinyHuman</span>
+      </div></div>
+      <h3>Voxel</h3><p>A cube with eyes. Leans toward the 3D-model side of the product.</p>
+    </article>
+
+    <article class="card">
+      <div class="top"><span class="num">09</span><span class="minis"><svg viewBox="0 0 120 120"><use href="#m09"/></svg><svg viewBox="0 0 120 120"><use href="#m09"/></svg></span></div>
+      <div class="stage"><div class="lock">
+        <svg class="mark" viewBox="0 0 120 120"><use href="#m09"/></svg>
+        <span class="wm f-outfit caps">TinyHuman</span>
+      </div></div>
+      <h3>Low-poly</h3><p>A faceted bust, like a mesh before it is smoothed.</p>
+    </article>
+
+    <article class="card">
+      <div class="top"><span class="num">10</span><span class="minis"><svg viewBox="0 0 120 120"><use href="#m10"/></svg><svg viewBox="0 0 120 120"><use href="#m10"/></svg></span></div>
+      <div class="stage"><div class="lock">
+        <svg class="mark" viewBox="0 0 120 120"><use href="#m10"/></svg>
+        <span class="wm f-mono">tinyhuman</span>
+      </div></div>
+      <h3>Nozzle</h3><p>The figure caught mid-print, with the nozzle just above its head.</p>
+    </article>
+
+    <article class="card">
+      <div class="top"><span class="num">11</span><span class="minis"><svg viewBox="0 0 120 120"><use href="#m11"/></svg><svg viewBox="0 0 120 120"><use href="#m11"/></svg></span></div>
+      <div class="stage"><div class="lock">
+        <svg class="mark" viewBox="0 0 120 120"><use href="#m11"/></svg>
+        <span class="wm f-mono">tiny<span class="acc">human</span></span>
+      </div></div>
+      <h3>Measured</h3><p>A figure beside a dimension line, like a technical drawing.</p>
+    </article>
+
+    <article class="card">
+      <div class="top"><span class="num">12</span></div>
+      <div class="stage">
+        <span class="wm f-outfit" style="font-size:36px">tinyh<span class="u">u</span>man</span>
+      </div>
+      <h3>Arms up</h3><p>The u in human gets a head and becomes someone cheering.</p>
+    </article>
+
+    <article class="card">
+      <div class="top"><span class="num">13</span></div>
+      <div class="stage">
+        <span class="wm f-outfit" style="font-size:40px;font-weight:800"><span class="tiny">tiny</span>HUMAN</span>
+      </div>
+      <h3>Scale</h3><p>Type only. The word tiny is tiny; HUMAN is not.</p>
+    </article>
+
+    <article class="card">
+      <div class="top"><span class="num">14</span><span class="minis"><svg viewBox="0 0 120 120"><use href="#m14"/></svg><svg viewBox="0 0 120 120"><use href="#m14"/></svg></span></div>
+      <div class="stage"><div class="lock">
+        <svg class="mark" viewBox="0 0 120 120"><use href="#m14"/></svg>
+        <span class="wm f-fraunces" style="font-weight:500">tiny <i>human</i></span>
+      </div></div>
+      <h3>Nested</h3><p>The same figure twice: a small you inside the full-size you.</p>
+    </article>
+
+    <article class="card">
+      <div class="top"><span class="num">15</span><span class="minis"><svg viewBox="0 0 120 120"><use href="#m15"/></svg><svg viewBox="0 0 120 120"><use href="#m15"/></svg></span></div>
+      <div class="stage"><div class="lock">
+        <svg class="mark" viewBox="0 0 120 120"><use href="#m15"/></svg>
+        <span class="wm f-outfit">tinyhuman</span>
+      </div></div>
+      <h3>Out of the frame</h3><p>A portrait whose head breaks out of the photo.</p>
+    </article>
+
+  </div>
+</div>
+
+<script>
+  const th = document.getElementById('th');
+  const swatches = [...document.querySelectorAll('.swatches button')];
+  swatches.forEach(b => b.addEventListener('click', () => {
+    th.style.setProperty('--th-accent', b.dataset.accent);
+    th.style.setProperty('--th-on-accent', b.dataset.on);
+    swatches.forEach(s => s.setAttribute('aria-pressed', String(s === b)));
+  }));
+  const surface = document.getElementById('surface');
+  const setSurface = dark => {
+    th.dataset.surface = dark ? 'dark' : 'light';
+    surface.textContent = dark ? 'Light surface' : 'Dark surface';
+  };
+  surface.addEventListener('click', () => setSurface(th.dataset.surface !== 'dark'));
+</script>
+</body>
+</html>
