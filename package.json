@@ -11,7 +11,8 @@
     "build": "bun run --filter @tinyhuman/web build",
     "start": "bun run --filter @tinyhuman/web start",
     "typecheck": "bun run --filter '*' typecheck",
-    "test": "bun test packages/generation"
+    "test": "bun test packages/generation apps/web/test",
+    "test:fdm": "cd apps/web && TEST_BLENDER=1 bun test test/fdm.test.js"
   },
   "engines": {
     "node": ">=22.13"

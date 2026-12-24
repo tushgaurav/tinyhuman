@@ -1,3 +1,4 @@
+import { checkOrigin } from "./origin";
 import { mkdirSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { randomUUID } from "node:crypto";
@@ -19,11 +20,8 @@ function db() {
 const day = 86400000;
 
 export function checkRequest(request: Request) {
-  const origin = request.headers.get("origin");
-  // Next can use the server bind address for request.url even on localhost.
-  if (!origin || origin !== new URL(request.url).protocol + "//" + request.headers.get("host")) {
-    return Response.json({ message: "Use this tool from its own site." }, { status: 403 });
-  }
+  const blocked = checkOrigin(request);
+  if (blocked) return blocked;
   if (!process.env.FAL_KEY?.trim()) {
     return Response.json(
       {
