@@ -132,7 +132,7 @@ export function Controls({
         <div className="file-overlay">
           <span className="floating">
             <Images />
-            Drop to add reference images
+            Drop to Add Reference Images
           </span>
         </div>
       )}
@@ -148,7 +148,7 @@ export function Controls({
               aria-pressed={!multi}
             >
               <ImageIcon />
-              Single image
+              Single Image
             </button>
             <button
               onClick={() => {
@@ -159,7 +159,7 @@ export function Controls({
               aria-pressed={multi}
             >
               <Images />
-              Multi-view
+              Multi-View
             </button>
           </div>
           <input
@@ -197,12 +197,12 @@ export function Controls({
                           className="front"
                           onClick={() => setFiles([file, ...files.filter((f) => f !== file)])}
                         >
-                          Set front
+                          Set Front
                         </button>
                       ))}
                     {!multi && (
                       <button className="replace" onClick={browse}>
-                        Replace image
+                        Replace Image
                       </button>
                     )}
                   </div>
@@ -210,7 +210,7 @@ export function Controls({
                 {selection.length < limit && (
                   <button className="add" onClick={browse}>
                     <Plus size={18} />
-                    Add view
+                    Add View
                   </button>
                 )}
               </div>
@@ -242,10 +242,10 @@ export function Controls({
                 </span>
                 <strong>
                   {dragging ? (
-                    "Drop to add"
+                    "Drop to Add"
                   ) : (
                     <>
-                      <span>Click to upload</span> or drag and drop
+                      <span>Click to Upload</span> or Drag and Drop
                     </>
                   )}
                 </strong>
@@ -261,7 +261,7 @@ export function Controls({
           {!multi && !choosing && (
             <div className="examples">
               <div className="row">
-                <span>Try an example</span>
+                <span>Try an Example</span>
                 {example !== undefined && (
                   <button
                     className="link"
@@ -296,21 +296,21 @@ export function Controls({
           <div className="options">
             <Toggle
               active={options.removeBackground}
-              label="Remove background"
+              label="Remove Background"
               change={() => change({ removeBackground: !options.removeBackground })}
             >
               <ScanLine />
             </Toggle>
             <Toggle
               active={options.texture}
-              label="Generate texture"
+              label="Generate Texture"
               change={() => change({ texture: !options.texture })}
             >
               <Layers />
             </Toggle>
           </div>
           <Toggle
-            label="Expert mode"
+            label="Expert Mode"
             active={expert}
             change={() => {
               if (expert) resetExpert();
@@ -326,7 +326,7 @@ export function Controls({
           {expert && (
             <div className="advanced">
               <label>
-                Target polygons{" "}
+                Target Polygons{" "}
                 <select
                   value={options.target}
                   onChange={(e) => change({ target: Number(e.target.value) })}
@@ -360,7 +360,7 @@ export function Controls({
                 </select>
               </label>
               <button className="link" onClick={resetExpert}>
-                Reset expert settings
+                Reset Expert Settings
               </button>
             </div>
           )}
@@ -380,7 +380,7 @@ export function Controls({
           disabled={busy || (example !== undefined && !selection.length)}
           onClick={() => {
             if (!selection.length) return browse();
-            if (multi && selection.length < 2) return report("Add another view or choose Single image.");
+            if (multi && selection.length < 2) return report("Add another view or choose Single Image.");
             generate(selection);
           }}
         >

@@ -12,8 +12,8 @@ import { Dialog } from "@/components/ui";
 type Entry = { id: string; name: string; created: number; textured: boolean };
 type Modal = "help" | "history" | "export" | "generate";
 const storageKey = "tinyhuman:history";
-const initialName = "Untitled project";
-const labels = { cleaning: "Removing background…", queued: "In queue…", building: "Building model…" };
+const initialName = "Untitled Project";
+const labels = { cleaning: "Removing Background…", queued: "In Queue…", building: "Building Model…" };
 
 function recent(): Entry[] {
   try {
@@ -70,7 +70,7 @@ export default function Home() {
   function open(entry: Entry) {
     close();
     setError("");
-    setProgress("Checking job…");
+    setProgress("Checking Job…");
     window.scrollTo(0, 0);
     setProject(entry.name);
     setJob(entry);
@@ -178,7 +178,7 @@ export default function Home() {
             maxLength={50}
             defaultValue={project}
             onFocus={(e) => e.target.select()}
-            aria-label="Project name"
+            aria-label="Project Name"
             onBlur={(e) => {
               setProject(e.target.value.trim() || initialName);
               setEditing(false);
@@ -192,11 +192,11 @@ export default function Home() {
             }}
           />
         ) : (
-          <button className="project" onClick={() => setEditing(true)} title="Rename project">
+          <button className="project" onClick={() => setEditing(true)} title="Rename Project">
             <span>
               {project === initialName ? (
                 <>
-                  Untitled<span className="suffix"> project</span>
+                  Untitled<span className="suffix"> Project</span>
                 </>
               ) : (
                 project
@@ -276,7 +276,7 @@ export default function Home() {
             in History for 24 hours.
           </p>
           <button className="primary" onClick={start}>
-            Start generation
+            Start Generation
           </button>
         </Dialog>
       )}
@@ -347,7 +347,7 @@ export default function Home() {
               </button>
               <button
                 className="icon"
-                aria-label="Remove from history"
+                aria-label="Remove from History"
                 disabled={!!progress}
                 onClick={() => remember(entries.filter((x) => x.id !== item.id))}
               >
@@ -362,12 +362,12 @@ export default function Home() {
           <h3>Choose a reference</h3>
           <p>
             Use a sharp, well-lit photo with a single subject. For a head, crop around the head and
-            shoulders. Multi-view takes up to four angles, starting with the front.
+            shoulders. Multi-View takes up to four angles, starting with the front.
           </p>
           <h3>Build the mesh</h3>
           <p>
             Remove a busy background, or leave it off for a clean cutout. Enable texture to include
-            color. Expert mode adjusts the polygon target, topology and symmetry.
+            color. Expert Mode adjusts the polygon target, topology and symmetry.
           </p>
           <h3>Inspect and export</h3>
           <p>

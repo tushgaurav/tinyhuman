@@ -145,8 +145,8 @@ export function Viewport({ model, studio, expanded, expand, progress, ready }: P
           </div>
         </details>
         <button
-          title="Toggle grid"
-          aria-label="Toggle grid"
+          title="Toggle Grid"
+          aria-label="Toggle Grid"
           aria-pressed={dots}
           onClick={() => setDots(!dots)}
           className="floating grid-button"
@@ -208,31 +208,31 @@ export function Viewport({ model, studio, expanded, expand, progress, ready }: P
         </button>
         <i />
         <button
-          title="Zoom out"
-          aria-label="Zoom out"
+          title="Zoom Out"
+          aria-label="Zoom Out"
           onClick={() => studio.current?.zoom(zoom / 125)}
           disabled={zoom <= 25}
         >
           <Minus />
         </button>
-        <button className="percentage" title="Reset zoom" onClick={() => studio.current?.zoom(1)}>
+        <button className="percentage" title="Reset Zoom" onClick={() => studio.current?.zoom(1)}>
           {zoom}%
         </button>
         <button
-          title="Zoom in"
-          aria-label="Zoom in"
+          title="Zoom In"
+          aria-label="Zoom In"
           onClick={() => studio.current?.zoom(zoom / 80)}
           disabled={zoom >= 500}
         >
           <Plus />
         </button>
         <i />
-        <button title="Fit model (F)" aria-label="Fit model" onClick={fit}>
+        <button title="Fit Model (F)" aria-label="Fit Model" onClick={fit}>
           <Focus />
         </button>
         <button
-          title="Auto-rotate"
-          aria-label="Auto-rotate"
+          title="Auto-Rotate"
+          aria-label="Auto-Rotate"
           aria-pressed={spin}
           onClick={() => setSpin(!spin)}
         >
@@ -241,8 +241,8 @@ export function Viewport({ model, studio, expanded, expand, progress, ready }: P
       </div>
       <button
         className="floating expand"
-        title={expanded ? "Exit full view" : "Full view"}
-        aria-label={expanded ? "Exit full view" : "Full view"}
+        title={expanded ? "Exit Full View" : "Full View"}
+        aria-label={expanded ? "Exit Full View" : "Full View"}
         onClick={expand}
       >
         {expanded ? <Minimize /> : <Maximize />}

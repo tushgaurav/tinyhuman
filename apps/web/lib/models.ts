@@ -1,6 +1,6 @@
 export const samples = [
   { slug: "david", name: "David", color: "#dfb8a1" },
-  { slug: "niobe", name: "Niobe’s daughter", color: "#abc0d3" },
+  { slug: "niobe", name: "Niobe’s Daughter", color: "#abc0d3" },
   { slug: "cosimo", name: "Cosimo I", color: "#afbdad" },
   { slug: "athena", name: "Athena", color: "#c7bbd2" },
 ];
