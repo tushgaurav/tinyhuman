@@ -418,8 +418,9 @@ export default function Home() {
           </p>
           <h3>Inspect and export</h3>
           <p>
-            Drag to rotate, right-drag to pan, and pinch or scroll to zoom. Double-click or press F to
-            fit. Use the colored axes to snap to a view.
+            Generated models rotate until you take control. Use the pause button to turn off rotation for
+            future models. Drag to rotate, right-drag to pan, and pinch or scroll to zoom. Double-click
+            or press F to fit. Use the colored axes to snap to a view.
           </p>
           <p>
             The samples are public-domain scans from{" "}

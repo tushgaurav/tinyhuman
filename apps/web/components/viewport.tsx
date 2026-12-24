@@ -9,6 +9,7 @@ import {
   Minimize,
   Minus,
   Orbit,
+  Pause,
   Plus,
   Rotate3D,
   Box,
@@ -26,6 +27,18 @@ type Props = {
   ready: (ok: boolean) => void;
 };
 
+const rotationKey = "tinyhuman:autoRotate";
+const reducedMotion = "(prefers-reduced-motion: reduce)";
+
+function startRotating(model: Model) {
+  if (!model.jobId || window.matchMedia(reducedMotion).matches) return false;
+  try {
+    return localStorage.getItem(rotationKey) !== "off";
+  } catch {
+    return true;
+  }
+}
+
 export function Viewport({ model, studio, expanded, expand, progress, ready }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const axes = useRef<SVGSVGElement>(null);
@@ -33,16 +46,33 @@ export function Viewport({ model, studio, expanded, expand, progress, ready }: P
   const [zoom, setZoom] = useState(100);
   const [style, setStyle] = useState<Style>(model.textured ? "Original" : "Clay");
   const [pan, setPan] = useState(false);
-  const [spin, setSpin] = useState(false);
+  const [spin, setSpin] = useState(() => startRotating(model));
   const [dots, setDots] = useState(true);
   const [info, setInfo] = useState<Info>();
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const settings = useRef({ style, pan, spin });
+  function toggleSpin() {
+    setSpin(!spin);
+    try {
+      localStorage.setItem(rotationKey, spin ? "off" : "on");
+    } catch {
+      // The toggle still works in browsers that block local storage.
+    }
+  }
   useEffect(() => {
-    settings.current = { style, pan, spin };
+    const media = window.matchMedia(reducedMotion);
+    const stop = () => {
+      if (media.matches) setSpin(false);
+    };
+    media.addEventListener("change", stop);
+    return () => media.removeEventListener("change", stop);
+  }, []);
+
+  useEffect(() => {
+    settings.current = { style, pan, spin: spin && !progress && !failed };
     studio.current?.update(settings.current);
-  }, [pan, spin, style, studio]);
+  }, [pan, spin, style, studio, progress, failed]);
 
   useEffect(() => {
     let disposed = false;
@@ -77,6 +107,7 @@ export function Viewport({ model, studio, expanded, expand, progress, ready }: P
               g.setAttribute("opacity", z < -0.05 ? ".7" : "1");
             });
           },
+          () => setSpin(false),
           error,
         );
       })
@@ -102,7 +133,10 @@ export function Viewport({ model, studio, expanded, expand, progress, ready }: P
         document.querySelector("dialog[open]")
       )
         return;
-      if (event.key === "f" && !event.ctrlKey && !event.metaKey) studio.current?.look();
+      if (event.key === "f" && !event.ctrlKey && !event.metaKey) {
+        setSpin(false);
+        studio.current?.look();
+      }
     }
     document.addEventListener("pointerdown", close);
     document.addEventListener("keydown", key);
@@ -113,6 +147,14 @@ export function Viewport({ model, studio, expanded, expand, progress, ready }: P
   }, [studio]);
 
   const styles: Style[] = ["Clay", "Terracotta", "Graphite", "Wireframe", "Original"];
+  function cameraMode(panning: boolean) {
+    setSpin(false);
+    setPan(panning);
+  }
+  function changeZoom(factor: number) {
+    setSpin(false);
+    studio.current?.zoom(factor);
+  }
   const fit = () => {
     setSpin(false);
     studio.current?.look();
@@ -200,28 +242,28 @@ export function Viewport({ model, studio, expanded, expand, progress, ready }: P
         )}
       </div>
       <div className="dock floating" role="group" aria-label="Camera controls">
-        <button title="Orbit" aria-label="Orbit" aria-pressed={!pan} onClick={() => setPan(false)}>
+        <button title="Orbit" aria-label="Orbit" aria-pressed={!pan} onClick={() => cameraMode(false)}>
           <Orbit />
         </button>
-        <button title="Pan" aria-label="Pan" aria-pressed={pan} onClick={() => setPan(true)}>
+        <button title="Pan" aria-label="Pan" aria-pressed={pan} onClick={() => cameraMode(true)}>
           <Hand />
         </button>
         <i />
         <button
           title="Zoom Out"
           aria-label="Zoom Out"
-          onClick={() => studio.current?.zoom(zoom / 125)}
+          onClick={() => changeZoom(zoom / 125)}
           disabled={zoom <= 25}
         >
           <Minus />
         </button>
-        <button className="percentage" title="Reset Zoom" onClick={() => studio.current?.zoom(1)}>
+        <button className="percentage" title="Reset Zoom" onClick={() => changeZoom(1)}>
           {zoom}%
         </button>
         <button
           title="Zoom In"
           aria-label="Zoom In"
-          onClick={() => studio.current?.zoom(zoom / 80)}
+          onClick={() => changeZoom(zoom / 80)}
           disabled={zoom >= 500}
         >
           <Plus />
@@ -231,12 +273,12 @@ export function Viewport({ model, studio, expanded, expand, progress, ready }: P
           <Focus />
         </button>
         <button
-          title="Auto-Rotate"
+          title={spin ? "Pause Rotation" : "Auto-Rotate"}
           aria-label="Auto-Rotate"
           aria-pressed={spin}
-          onClick={() => setSpin(!spin)}
+          onClick={toggleSpin}
         >
-          <Rotate3D />
+          {spin ? <Pause /> : <Rotate3D />}
         </button>
       </div>
       <button

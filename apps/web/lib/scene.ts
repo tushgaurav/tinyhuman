@@ -76,6 +76,7 @@ export function createStudio(
   onReady: (info: Info) => void,
   onZoom: (zoom: number) => void,
   onAxes: (points: THREE.Vector3[]) => void,
+  onInteraction: () => void,
   onError: () => void,
 ) {
   const renderer = new THREE.WebGLRenderer({
@@ -98,7 +99,8 @@ export function createStudio(
   controls.minZoom = 0.25;
   controls.maxZoom = 5;
   controls.zoomSpeed = 0.78;
-  controls.autoRotateSpeed = 1.35;
+  controls.autoRotateSpeed = 2.7;
+  controls.addEventListener("start", onInteraction);
   const initialPosition = camera.position.clone();
 
   scene.add(new THREE.HemisphereLight(0xfffaf5, 0xe1d6ce, 1.12));
@@ -141,9 +143,9 @@ export function createStudio(
     current = settings;
     controls.mouseButtons.LEFT = settings.pan ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE;
     controls.touches.ONE = settings.pan ? THREE.TOUCH.PAN : THREE.TOUCH.ROTATE;
-    controls.autoRotate = settings.spin;
+    controls.autoRotate = settings.spin && !!root;
     cancelAnimationFrame(frame);
-    if (settings.spin) {
+    if (controls.autoRotate) {
       lastTime = performance.now();
       frame = requestAnimationFrame(animate);
     }
@@ -226,7 +228,7 @@ export function createStudio(
         const reverse = camera.position.clone().normalize().dot(axes[axis]) > 0.999;
         camera.position.copy(axes[axis]).multiplyScalar(reverse ? -7 : 7);
       }
-      controls.update();
+      controls.update(0);
       draw();
     },
     exportFile(format: "glb" | "stl", mm: number) {
@@ -246,6 +248,7 @@ export function createStudio(
       controller.abort();
       cancelAnimationFrame(frame);
       observer.disconnect();
+      controls.removeEventListener("start", onInteraction);
       controls.dispose();
       for (const [mesh, material] of originals) mesh.material = material;
       release(scene);
