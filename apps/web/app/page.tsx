@@ -8,6 +8,7 @@ import type { Studio } from "@/lib/scene";
 import { Viewport } from "@/components/viewport";
 import { Controls, Photo } from "@/components/controls";
 import { Dialog } from "@/components/ui";
+import { ExportDialog, type Format } from "@/components/export-dialog";
 
 type Entry = {
   id: string;
@@ -58,14 +59,17 @@ export default function Home() {
   const [files, setFiles] = useState<File[]>([]);
   const [progress, setProgress] = useState("");
   const [job, setJob] = useState<Entry>();
-  const [review, setReview] = useState<{ entry: Entry; url: string }>();
+  const [review, setReview] = useState<{
+    entry: Entry;
+    url: string;
+    image: "loading" | "ready" | "failed";
+  }>();
   const approve = useRef<string | null>(null);
   const styled = usesReference(options);
   const project = job?.name ?? (model.jobId ? model.name : draftName || initialName);
   const [entries, setEntries] = useState<Entry[]>([]);
   const [error, setError] = useState("");
-  const [format, setFormat] = useState<"stl" | "glb">("glb");
-  const [height, setHeight] = useState("100");
+  const [format, setFormat] = useState<Format>("glb");
   const [loaded, setLoaded] = useState(false);
   const [revision, setRevision] = useState(0);
   const studio = useRef<Studio | null>(null);
@@ -171,13 +175,14 @@ export default function Home() {
         if (!res.ok || status.stage === "failed")
           return finish("message" in status ? status.message : "Job unavailable.");
         if (status.stage === "review") {
-          setReview({ entry, url: status.url });
+          setModal(undefined);
+          setReview({ entry, url: status.url, image: "loading" });
           finish();
           return;
         }
         if (status.stage === "ready") {
           setLoaded(false);
-          setFormat(entry.printStyle ? "stl" : "glb");
+          setFormat(entry.printStyle ? "fdm" : "glb");
           setModel({ url: status.url, name: entry.name, textured: entry.textured, jobId: entry.id });
           window.scrollTo(0, 0);
           setRevision((n) => n + 1);
@@ -200,26 +205,6 @@ export default function Home() {
       controller.abort();
     };
   }, [job]);
-
-  function download() {
-    if (!studio.current) return;
-    try {
-      const blob = studio.current.exportFile(format, Number(height));
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download =
-        (project === initialName ? model.name : project).replace(/[^\p{L}\p{N}_ -]/gu, "_") +
-        "." +
-        format;
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(url), 30000);
-      close();
-    } catch {
-      close();
-      setError("Unable to export this model. Try the original GLB.");
-    }
-  }
 
   return (
     <main className={expanded ? "studio expanded" : "studio"}>
@@ -281,7 +266,12 @@ export default function Home() {
             <span>Help</span>
           </button>
           <i />
-          <button className="export" disabled={!loaded || !!progress} onClick={() => setModal("export")}>
+          <button
+            className="export"
+            aria-label="Export"
+            disabled={!loaded || !!progress}
+            onClick={() => setModal("export")}
+          >
             <Download />
             <span>Export</span>
             <ChevronDown size={15} />
@@ -292,7 +282,10 @@ export default function Home() {
       <Controls
         expanded={expanded}
         options={options}
-        update={setOptions}
+        update={(next) => {
+          if (next.fdm !== options.fdm) setFormat(next.fdm ? "fdm" : "glb");
+          setOptions(next);
+        }}
         progress={progress}
         error={error}
         report={setError}
@@ -386,13 +379,23 @@ export default function Home() {
             referrerPolicy="no-referrer"
             src={review.url}
             alt="Generated sculpt reference"
+            onLoad={() => setReview({ ...review, image: "ready" })}
+            onError={() => setReview({ ...review, image: "failed" })}
           />
-          <p>
-            Meshy will use this image to build an untextured 3D model. Check the likeness and look for
-            thin or detached details before continuing.
-          </p>
+          {review.image === "failed" ? (
+            <p role="alert">
+              The preview couldn’t load. Reopen it from History to try again. No 3D job has been
+              submitted.
+            </p>
+          ) : (
+            <p>
+              Meshy will use this image to build an untextured 3D model. Check the likeness and look for
+              thin or detached details before continuing.
+            </p>
+          )}
           <button
             className="primary"
+            disabled={review.image !== "ready"}
             onClick={() => {
               approve.current = review.entry.id;
               open(review.entry);
@@ -406,47 +409,14 @@ export default function Home() {
         </Dialog>
       )}
       {modal === "export" && (
-        <Dialog title="Export model" close={close}>
-          <p>
-            {model.poster ? model.name + " · Sample model" : model.name} · Preview shading won’t change
-            the file.
-          </p>
-          <div className="segments">
-            <button aria-pressed={format === "glb"} onClick={() => setFormat("glb")}>
-              GLB
-            </button>
-            <button aria-pressed={format === "stl"} onClick={() => setFormat("stl")}>
-              STL
-            </button>
-          </div>
-          {format === "stl" ? (
-            <>
-              <label className="row size-label">
-                Model height (mm)
-                <input
-                  type="number"
-                  min={1}
-                  max={1000}
-                  value={height}
-                  onChange={(e) => setHeight(e.target.value)}
-                />
-              </label>
-              <p>Geometry only. Check for holes and thin walls in a slicer before printing.</p>
-            </>
-          ) : (
-            <p>
-              Original model with any embedded textures and materials. Best for 3D editors and the web.
-            </p>
-          )}
-          <button
-            className="primary"
-            disabled={format === "stl" && !(Number(height) >= 1 && Number(height) <= 1000)}
-            onClick={download}
-          >
-            <Download size={18} />
-            Download {format.toUpperCase()}
-          </button>
-        </Dialog>
+        <ExportDialog
+          name={project === initialName ? model.name : project}
+          sample={!!model.poster}
+          studio={studio}
+          format={format}
+          setFormat={setFormat}
+          close={close}
+        />
       )}
       {modal === "history" && (
         <Dialog title="Generation history" close={close}>
@@ -496,6 +466,13 @@ export default function Home() {
           <p>
             Remove a busy background, or leave it off for a clean cutout. Enable texture to include
             color. Expert Mode adjusts the polygon target, topology and symmetry.
+          </p>
+          <h3>Prepare an FDM print</h3>
+          <p>
+            Optimize for FDM turns off texture. Choose Caricature, Clay Bust or Mini Figure to review a
+            sculpt before generating 3D. Original skips the edit and uses every photo directly. In
+            Export, choose FDM STL for any model, set the total height and nozzle, then inspect the
+            prepared mesh. Check support placement and wall thickness in your slicer.
           </p>
           <h3>Inspect and export</h3>
           <p>

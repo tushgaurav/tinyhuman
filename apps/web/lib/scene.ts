@@ -70,7 +70,7 @@ function shadow(root: THREE.Object3D, height: number) {
 
 export function createStudio(
   host: HTMLElement,
-  url: string,
+  source: string | Blob,
   sample: boolean,
   view: View,
   onReady: (info: Info) => void,
@@ -175,13 +175,22 @@ export function createStudio(
   resize();
   const controller = new AbortController();
   async function load() {
-    const response = await fetch(url, { signal: controller.signal });
-    if (!response.ok) throw Error("Model unavailable");
-    bytes = await response.arrayBuffer();
-    const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-    const gltf = await loader.parseAsync(bytes.slice(0), "");
-    if (disposed) return release(gltf.scene);
-    model = gltf.scene;
+    if (typeof source === "string") {
+      const response = await fetch(source, { signal: controller.signal });
+      if (!response.ok) throw Error("Model unavailable");
+      bytes = await response.arrayBuffer();
+      const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+      model = (await loader.parseAsync(bytes.slice(0), "")).scene;
+    } else {
+      // Show the exact Z-up STL bytes that the user will download.
+      const { STLLoader } = await import("three/addons/loaders/STLLoader.js");
+      bytes = await source.arrayBuffer();
+      if (disposed) return;
+      const geometry = new STLLoader().parse(bytes);
+      model = new THREE.Group();
+      model.add(new THREE.Mesh(geometry.rotateX(-Math.PI / 2), clay));
+    }
+    if (disposed) return release(model);
     root = new THREE.Group();
     root.add(model);
     scene.add(root);
@@ -233,6 +242,7 @@ export function createStudio(
     },
     exportFile(format: "glb" | "stl", mm: number) {
       if (!root) throw Error("No model loaded");
+      if (typeof source !== "string") return source;
       if (format === "glb") return new Blob([bytes], { type: "model/gltf-binary" });
       const print = new THREE.Group();
       print.add(root.clone());
