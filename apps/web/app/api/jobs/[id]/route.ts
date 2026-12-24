@@ -6,7 +6,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   if (blocked) return blocked;
   const { id } = await context.params;
   try {
-    const job = await advance(id);
+    const job = await advance(id, new URL(request.url).searchParams.get("approve") === "true");
     if (!job) return Response.json({ message: "This job has expired or was removed." }, { status: 404 });
     return Response.json(job);
   } catch {

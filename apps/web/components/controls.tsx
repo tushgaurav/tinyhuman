@@ -7,12 +7,22 @@ import {
   Layers,
   LoaderCircle,
   Plus,
+  Printer,
   ScanLine,
   SlidersHorizontal,
   Sparkles,
   X,
 } from "lucide-react";
-import { defaults, formats, imageError, maxViews, type Options } from "@tinyhuman/generation";
+import {
+  defaults,
+  formats,
+  imageError,
+  maxViews,
+  price,
+  printStyles,
+  usesReference,
+  type Options,
+} from "@tinyhuman/generation";
 import { samples } from "@/lib/models";
 import { Toggle } from "./ui";
 
@@ -54,7 +64,7 @@ export function Controls({
   const sampleFetch = useRef<AbortController | null>(null);
   useEffect(() => () => sampleFetch.current?.abort(), []);
   const resetExpert = () =>
-    update({ ...defaults, texture: options.texture, removeBackground: options.removeBackground });
+    change({ target: defaults.target, topology: defaults.topology, symmetry: defaults.symmetry });
   const picker = useRef<HTMLInputElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const busy = !!progress;
@@ -302,12 +312,41 @@ export function Controls({
               <ScanLine />
             </Toggle>
             <Toggle
-              active={options.texture}
-              label="Generate Texture"
-              change={() => change({ texture: !options.texture })}
+              active={options.fdm}
+              label="Optimize for FDM"
+              change={() => change({ fdm: !options.fdm })}
             >
-              <Layers />
+              <Printer />
             </Toggle>
+            {options.fdm ? (
+              <div className="advanced print-settings">
+                <label>
+                  Sculpt Style
+                  <select
+                    value={options.style}
+                    onChange={(e) => change({ style: e.target.value as Options["style"] })}
+                  >
+                    {printStyles.map((style) => (
+                      <option key={style}>{style}</option>
+                    ))}
+                  </select>
+                </label>
+                <p className="note">
+                  {usesReference(options)
+                    ? "Review one clay reference before building the mesh."
+                    : "Build directly from your photos."}{" "}
+                  Includes an untextured mesh and flat-base STL export.
+                </p>
+              </div>
+            ) : (
+              <Toggle
+                active={options.texture}
+                label="Generate Texture"
+                change={() => change({ texture: !options.texture })}
+              >
+                <Layers />
+              </Toggle>
+            )}
           </div>
           <Toggle
             label="Expert Mode"
@@ -338,16 +377,18 @@ export function Controls({
                   ))}
                 </select>
               </label>
-              <label>
-                Topology{" "}
-                <select
-                  value={options.topology}
-                  onChange={(e) => change({ topology: e.target.value as Options["topology"] })}
-                >
-                  <option value="triangle">Triangle</option>
-                  <option value="quad">Quad</option>
-                </select>
-              </label>
+              {!options.fdm && (
+                <label>
+                  Topology{" "}
+                  <select
+                    value={options.topology}
+                    onChange={(e) => change({ topology: e.target.value as Options["topology"] })}
+                  >
+                    <option value="triangle">Triangle</option>
+                    <option value="quad">Quad</option>
+                  </select>
+                </label>
+              )}
               <label>
                 Symmetry{" "}
                 <select
@@ -392,13 +433,13 @@ export function Controls({
           ) : (
             <>
               <Sparkles size={18} />
-              Generate 3D
+              {usesReference(options) ? "Create Preview" : "Generate 3D"}
             </>
           )}
         </button>
         <div className="footnote">
           <Box size={14} />
-          Meshy 7.1 <span>·</span> {options.texture ? "$1.20" : "$0.80"}
+          {usesReference(options) ? "Preview + 3D" : "Meshy 7.1"} <span>·</span> {price(options)}
           {options.removeBackground ? " + background removal" : " per model"}
         </div>
       </div>

@@ -2,18 +2,29 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Box, ChevronDown, CircleHelp, Download, History, Pencil, Trash2 } from "lucide-react";
-import { defaults, type Status } from "@tinyhuman/generation";
+import { defaults, price, usesReference, type Options, type Status } from "@tinyhuman/generation";
 import { sampleModel, type Model } from "@/lib/models";
 import type { Studio } from "@/lib/scene";
 import { Viewport } from "@/components/viewport";
 import { Controls, Photo } from "@/components/controls";
 import { Dialog } from "@/components/ui";
 
-type Entry = { id: string; name: string; created: number; textured: boolean };
+type Entry = {
+  id: string;
+  name: string;
+  created: number;
+  textured: boolean;
+  printStyle?: Options["style"];
+};
 type Modal = "help" | "history" | "export" | "generate";
 const storageKey = "tinyhuman:history";
 const initialName = "Untitled Project";
-const labels = { cleaning: "Removing Background…", queued: "In Queue…", building: "Building Model…" };
+const labels = {
+  cleaning: "Removing Background…",
+  styling: "Creating Preview…",
+  queued: "In Queue…",
+  building: "Building Model…",
+};
 
 function fallbackTitle(created: number) {
   const date = new Date(created);
@@ -47,6 +58,9 @@ export default function Home() {
   const [files, setFiles] = useState<File[]>([]);
   const [progress, setProgress] = useState("");
   const [job, setJob] = useState<Entry>();
+  const [review, setReview] = useState<{ entry: Entry; url: string }>();
+  const approve = useRef<string | null>(null);
+  const styled = usesReference(options);
   const project = job?.name ?? (model.jobId ? model.name : draftName || initialName);
   const [entries, setEntries] = useState<Entry[]>([]);
   const [error, setError] = useState("");
@@ -96,6 +110,7 @@ export default function Home() {
   }
   function open(entry: Entry) {
     close();
+    setReview(undefined);
     setError("");
     setProgress("Checking Job…");
     window.scrollTo(0, 0);
@@ -120,7 +135,13 @@ export default function Home() {
       }
       const created = Date.now();
       const name = title.trim() || data.title || fallbackTitle(created);
-      const entry = { name, id: data.id, created, textured: options.texture };
+      const entry = {
+        name,
+        id: data.id,
+        created,
+        textured: !options.fdm && options.texture,
+        printStyle: options.fdm ? options.style : undefined,
+      };
       open(entry);
       remember([entry, ...recent()]);
     } catch {
@@ -141,14 +162,22 @@ export default function Home() {
     }
     async function poll(entry: Entry) {
       try {
-        const res = await fetch("/api/jobs/" + entry.id, { method: "POST", signal: controller.signal });
+        const url = "/api/jobs/" + entry.id + (approve.current === entry.id ? "?approve=true" : "");
+        approve.current = null;
+        const res = await fetch(url, { method: "POST", signal: controller.signal });
         if (res.status >= 500) throw Error();
         const status: Status = await res.json();
         if (controller.signal.aborted) return;
         if (!res.ok || status.stage === "failed")
           return finish("message" in status ? status.message : "Job unavailable.");
+        if (status.stage === "review") {
+          setReview({ entry, url: status.url });
+          finish();
+          return;
+        }
         if (status.stage === "ready") {
           setLoaded(false);
+          setFormat(entry.printStyle ? "stl" : "glb");
           setModel({ url: status.url, name: entry.name, textured: entry.textured, jobId: entry.id });
           window.scrollTo(0, 0);
           setRevision((n) => n + 1);
@@ -285,7 +314,7 @@ export default function Home() {
       />
 
       {modal === "generate" && (
-        <Dialog title="Generate a 3D model?" close={close}>
+        <Dialog title={styled ? "Create a sculpt preview?" : "Generate a 3D model?"} close={close}>
           <div className="references">
             {files.map((file, i) => (
               <Photo file={file} key={i} />
@@ -306,24 +335,73 @@ export default function Home() {
               title to skip this step.
             </p>
           )}
-          <p>
-            TinyHuman will send {files.length === 1 ? "this image" : "these " + files.length + " images"}{" "}
-            to fal for {options.removeBackground ? "background removal and " : ""}3D generation. Use
-            photos you have permission to share.
-          </p>
-          <div className="summary row">
-            <strong>Meshy 7.1</strong>
-            <span>
-              {options.texture ? "$1.20" : "$0.80"}
-              {options.removeBackground ? " + background removal" : ""}
-            </span>
-          </div>
-          <p>
-            Generation uses fal credits. Keep this tab open until the model loads. Completed models stay
-            in History for 24 hours.
-          </p>
+          {styled ? (
+            <>
+              <p>
+                fal will combine {files.length === 1 ? "your photo" : "all views"} into one{" "}
+                {options.style} reference with Nano Banana. Use photos you have permission to share.
+              </p>
+              <div className="summary row">
+                <strong>Preview</strong>
+                <span>≈ $0.04{options.removeBackground ? " + background removal" : ""}</span>
+              </div>
+              <p>
+                Review the preview before spending $0.80 on a 3D model. You can return to it from History
+                for 24 hours.
+              </p>
+            </>
+          ) : (
+            <>
+              <p>
+                TinyHuman will send{" "}
+                {files.length === 1 ? "this image" : "these " + files.length + " images"} to fal for{" "}
+                {options.removeBackground ? "background removal and " : ""}3D generation. Use photos you
+                have permission to share.
+              </p>
+              <div className="summary row">
+                <strong>Meshy 7.1</strong>
+                <span>
+                  {price(options)}
+                  {options.removeBackground ? " + background removal" : ""}
+                </span>
+              </div>
+              <p>
+                Generation uses fal credits. Keep this tab open until the model loads. Completed models
+                stay in History for 24 hours.
+              </p>
+            </>
+          )}
           <button className="primary" onClick={start}>
-            Start Generation
+            {styled ? "Create Preview" : "Start Generation"}
+          </button>
+        </Dialog>
+      )}
+      {review && (
+        <Dialog
+          title={(review.entry.printStyle || "Sculpt") + " Preview"}
+          close={() => setReview(undefined)}
+        >
+          <img
+            className="sculpt-preview"
+            referrerPolicy="no-referrer"
+            src={review.url}
+            alt="Generated sculpt reference"
+          />
+          <p>
+            Meshy will use this image to build an untextured 3D model. Check the likeness and look for
+            thin or detached details before continuing.
+          </p>
+          <button
+            className="primary"
+            onClick={() => {
+              approve.current = review.entry.id;
+              open(review.entry);
+            }}
+          >
+            Generate 3D · $0.80
+          </button>
+          <button className="link" onClick={() => setReview(undefined)}>
+            Save for Later
           </button>
         </Dialog>
       )}
@@ -389,7 +467,10 @@ export default function Home() {
                 <Box />
                 <span>
                   {item.name}
-                  <small>{new Date(item.created).toLocaleString()}</small>
+                  <small>
+                    {item.printStyle && "FDM · " + item.printStyle + " · "}
+                    {new Date(item.created).toLocaleString()}
+                  </small>
                 </span>
               </button>
               <button

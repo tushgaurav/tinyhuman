@@ -1,6 +1,6 @@
 import { test, expect } from "bun:test";
 import { createFalClient } from "@fal-ai/client";
-import { defaults, imageError, maxBytes, optionsSchema } from "../src";
+import { defaults, imageError, maxBytes, optionsSchema, price } from "../src";
 import { pipeline, publicStatus, type Job } from "../src/server";
 
 const file = new File(["input"], "photo.png", { type: "image/png" });
@@ -24,6 +24,8 @@ function provider() {
     if (url.host !== "queue.fal.run") throw Error("Unexpected URL " + url);
     if (url.pathname.endsWith("/status")) return Response.json({ status });
     if (url.pathname.includes("/requests/")) {
+      if (url.pathname.includes("nano-banana"))
+        return Response.json({ images: [{ url: "https://example.org/sculpt.png" }] });
       const id = url.pathname.split("/").pop();
       return Response.json(
         url.pathname.includes("birefnet")
@@ -126,9 +128,69 @@ test("reject invalid inputs and unknown generation parameters", () => {
     { target: 300001 },
     { target: 2.5 },
     { texture: "yes" },
+    { fdm: 1 },
+    { style: "other" },
     { endpoint: "other" },
     { symmetry: "unknown" },
   ]) {
     expect(optionsSchema.safeParse({ ...defaults, ...extra }).success).toBe(false);
   }
+});
+
+test("FDM combines clean views into one sculpt and only charges for 3D after approval", async () => {
+  const sdk = provider();
+  const options: typeof defaults = { ...defaults, fdm: true, texture: true, topology: "quad" };
+  expect(price(options)).toBe("≈ $0.84");
+  const cleaning = await sdk.start([file, file], options);
+  const styling = await sdk.poll(cleaning, () => true);
+  expect(publicStatus(styling)).toEqual({ stage: "styling" });
+  expect(sdk.submissions[2]).toMatchObject({
+    path: "/fal-ai/nano-banana/edit",
+    input: { image_urls: ["https://example.org/clean1", "https://example.org/clean2"], num_images: 1 },
+  });
+  expect(sdk.submissions[2].input.prompt).toContain("caricature");
+  sdk.state("IN_PROGRESS");
+  expect(await sdk.poll(styling, () => false)).toEqual(styling);
+  sdk.state("COMPLETED");
+  const review = await sdk.poll(styling, () => true);
+  expect(publicStatus(review)).toEqual({ stage: "review", url: "https://example.org/sculpt.png" });
+  expect(await sdk.poll(review, () => true)).toEqual(review);
+  expect(sdk.submissions).toHaveLength(3);
+  let claims = 0;
+  const approve = () => sdk.poll(review, () => ++claims === 1, true);
+  const [queued] = await Promise.all([approve(), approve()]);
+  expect(sdk.submissions.slice(3)).toEqual([
+    {
+      path: "/meshy/v7.1/image-to-3d",
+      input: {
+        image_url: "https://example.org/sculpt.png",
+        topology: "triangle",
+        should_remesh: true,
+        should_texture: false,
+        target_polycount: options.target,
+        symmetry_mode: "auto",
+      },
+    },
+  ]);
+  expect(await sdk.poll(queued, () => false)).toEqual({ stage: "ready", url: output });
+});
+
+test("Original keeps multi-view in FDM mode and older requests stay in general mode", async () => {
+  const sdk = provider();
+  const options: typeof defaults = {
+    ...defaults,
+    fdm: true,
+    style: "Original",
+    removeBackground: false,
+    texture: true,
+  };
+  expect(price(options)).toBe("$0.80");
+  await sdk.start([file, file], options);
+  expect(sdk.submissions[0]).toMatchObject({
+    path: "/meshy/v7.1/multi-image-to-3d",
+    input: { should_texture: false },
+  });
+  expect(optionsSchema.parse({ ...defaults, fdm: undefined, style: undefined })).toEqual(defaults);
+  await sdk.start([file], { ...options, style: "Mini Figure" });
+  expect(sdk.submissions[1].input.prompt).toContain("full-body");
 });

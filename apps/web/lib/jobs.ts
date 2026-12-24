@@ -44,7 +44,7 @@ export function save(job: Job) {
   return { id, ...publicStatus(job) };
 }
 
-export async function advance(id: string) {
+export async function advance(id: string, approve = false) {
   const read = () =>
     db()
       .prepare("SELECT state FROM jobs WHERE id = ? AND created >= ?")
@@ -60,7 +60,7 @@ export async function advance(id: string) {
     return !!changes;
   };
   try {
-    const next = await pipeline().poll(JSON.parse(state), swap);
+    const next = await pipeline().poll(JSON.parse(state), swap, approve);
     if (JSON.stringify(next) !== state) swap(next);
   } catch (error) {
     const status = (error as { status?: number }).status;
